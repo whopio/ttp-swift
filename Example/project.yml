@@ -1,0 +1,59 @@
+# The example as it ships inside whopio/ttp-swift, beside the manifest it consumes, so it builds the
+# release it shipped with. publish_sdk.sh writes this beside the copied sources as project.yml.
+name: TTPExample
+
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  groupSortPosition: top
+  bundleIdPrefix: com.whop
+
+settings:
+  base:
+    SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_MACCATALYST: NO
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_UPCOMING_FEATURE_INFER_SENDABLE_FROM_CAPTURES: YES
+
+packages:
+  WhopTTP:
+    path: ..
+
+targets:
+  TTPExample:
+    type: application
+    platform: iOS
+    sources:
+      - path: TTPExample
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.whop.whopexample
+        PRODUCT_NAME: TTPExample
+        SWIFT_VERSION: "5.10"
+        IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+        INFOPLIST_FILE: TTPExample/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TTPExample/TTPExample.entitlements
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+      configs:
+        debug:
+          SWIFT_OPTIMIZATION_LEVEL: -Onone
+        release:
+          SWIFT_OPTIMIZATION_LEVEL: -O
+
+    dependencies:
+      - package: WhopTTP
+        product: WhopTTP
+
+schemes:
+  TTPExample:
+    build:
+      targets:
+        TTPExample: all
+    run:
+      config: Debug
+      environmentVariables:
+        OS_ACTIVITY_MODE: disable
+    archive:
+      config: Release
