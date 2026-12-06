@@ -5,7 +5,7 @@ Accept Tap to Pay on iPhone payments through Whop.
 ## Install
 
 ```swift
-.package(url: "https://github.com/whopio/ttp-swift.git", from: "1.0.0")
+.package(url: "https://github.com/whopio/ttp-swift.git", from: "1.1.0")
 ```
 
 Requires iOS 18 and Apple's Tap to Pay on iPhone entitlement (`com.apple.developer.proximity-reader.payment.acceptance`).
@@ -115,6 +115,7 @@ struct ChargeView: View {
 ```
 
 - `charge(_:currency:)` charges a custom amount with no product. Both `charge` methods take an optional buyer `email` and `metadata`.
+- `charge(paymentID:)` collects a payment your server created with `POST /api/v1/payments` and `payment_method` `{"type": "card_present", "card_present": {"platform": "ios"}}`, so your server can check the merchant and amount before the tap. The payment must belong to the account you passed as `accountID`. Your server sets the buyer, so the result's `canAttachBuyer` is false.
 - `prepare()` connects the reader ahead of a sale. Call it at launch and when the app returns to the foreground: the first connect on an iPhone asks the merchant to accept Apple's Tap to Pay on iPhone terms, and later charges start sooner. Without it, the first `charge` connects the reader and takes longer.
 - `readiness()` says whether the account can take Tap to Pay yet.
 - `phase`, `isBusy` and `lastError` update on the main actor. `lastError` holds the last `prepare` or `charge` failure.
