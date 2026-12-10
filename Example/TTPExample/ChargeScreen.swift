@@ -31,6 +31,7 @@ struct ChargeScreen: View {
                     Button("Cancel", role: .cancel) { tapToPay.cancel() }
                         .disabled(!tapToPay.isBusy)
                     Button("Check readiness") { Task { await checkReadiness() } }
+                    Button("How to tap") { Task { await showEducation() } }
                 } footer: {
                     if !tapToPay.isSupported {
                         Text("This device can't take Tap to Pay.")
@@ -80,10 +81,21 @@ struct ChargeScreen: View {
         guard tapToPay.isSupported, !tapToPay.isBusy else { return }
         message = nil
         do throws(TapToPayError) {
+            let acceptedTerms = try await tapToPay.hasAcceptedTerms()
             try await tapToPay.prepare()
+            // Apple asks for its guide right after the merchant accepts the terms
+            if !acceptedTerms { try await TapToPay.presentContent() }
         } catch {
             // busy: a prepare or charge already holds the reader, such as one from the screen this one replaced
             if error.code != .busy { message = error.message }
+        }
+    }
+
+    private func showEducation() async {
+        do throws(TapToPayError) {
+            try await TapToPay.presentContent()
+        } catch {
+            message = error.message
         }
     }
 

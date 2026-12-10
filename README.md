@@ -5,7 +5,7 @@ Accept Tap to Pay on iPhone payments through Whop.
 ## Install
 
 ```swift
-.package(url: "https://github.com/whopio/ttp-swift.git", from: "1.1.0")
+.package(url: "https://github.com/whopio/ttp-swift.git", from: "1.2.0")
 ```
 
 Requires iOS 18 and Apple's Tap to Pay on iPhone entitlement (`com.apple.developer.proximity-reader.payment.acceptance`).
@@ -28,9 +28,16 @@ Your app's Info.plist also needs both of these keys, or the app crashes:
        Task { try? await tapToPay.prepare() }
    }
    ```
-5. Call `charge`; see [Getting started](#getting-started).
+5. Right after the merchant accepts the terms, show Apple's guide to taking a payment with `TapToPay.presentContent()`, and keep it reachable from your settings. Apple's App Review checks for this too. `hasAcceptedTerms()` tells you beforehand whether `prepare()` will show the terms:
 
-If `readiness()` returns `.needsOnboarding`, the account has to turn on Tap to Pay before it can charge. Your server requests that with `POST /api/v1/payment_method_types/card_present/onboarding`, using an API key that holds `payout:account:update` on the account. Keep that permission on your server: the token the device gets stays scoped to `payment:charge` and `payment:basic:read`.
+   ```swift
+   let acceptedTerms = try await tapToPay.hasAcceptedTerms()
+   try await tapToPay.prepare()
+   if !acceptedTerms { try await TapToPay.presentContent() }
+   ```
+6. Call `charge`; see [Getting started](#getting-started).
+
+If `readiness()` returns `.needsOnboarding`, the account must turn on Tap to Pay before it can charge. Your server turns it on with `PATCH /api/v1/accounts/{account_id}/preferences` and `{"card_present_enabled": true}`. The API key must have `payout:account:update` on the account. Keep that permission on your server. The token that the device gets stays scoped to `payment:charge` and `payment:basic:read`.
 
 The full guide is at [docs.whop.com/tap-to-pay/getting-started](https://docs.whop.com/tap-to-pay/getting-started), with [Authentication](https://docs.whop.com/tap-to-pay/authentication), [Test in sandbox](https://docs.whop.com/tap-to-pay/testing) and the [Go live](https://docs.whop.com/tap-to-pay/go-live) checklist.
 
@@ -118,6 +125,8 @@ struct ChargeView: View {
 - `charge(paymentID:)` collects a payment your server created with `POST /api/v1/payments` and `payment_method` `{"type": "card_present", "card_present": {"platform": "ios"}}`, so your server can check the merchant and amount before the tap. The payment must belong to the account you passed as `accountID`. Your server sets the buyer, so the result's `canAttachBuyer` is false.
 - `prepare()` connects the reader ahead of a sale. Call it at launch and when the app returns to the foreground: the first connect on an iPhone asks the merchant to accept Apple's Tap to Pay on iPhone terms, and later charges start sooner. Without it, the first `charge` connects the reader and takes longer.
 - `readiness()` says whether the account can take Tap to Pay yet.
+- `hasAcceptedTerms()` says whether the merchant has accepted Apple's Tap to Pay on iPhone terms for this account on this iPhone, so you know whether `prepare()` will show them. Call it once `readiness()` is `.active`. It throws `.busy` while a `prepare` or `charge` runs.
+- `TapToPay.presentContent(_:from:)` shows Apple's Tap to Pay merchant education, how to tap by default. It needs no account. Pass a view controller from UIKit, or leave it out to present over the key window, as a SwiftUI app does. To pass another topic, `import ProximityReader`.
 - `phase`, `isBusy` and `lastError` update on the main actor. `lastError` holds the last `prepare` or `charge` failure.
 - Every throwing method throws `TapToPayError`, so a `catch` needs no cast.
 - `cancel()`, or cancelling the `Task` that called `prepare` or `charge`, stops it, and voids a sale the card never reached.
@@ -125,4 +134,4 @@ struct ChargeView: View {
 
 ## Example app
 
-`TTPExample` charges a product variant with Tap to Pay. It has no server: on first launch it asks for an API key, an account ID (`biz_…`) and a product variant ID, keeps them in the Keychain, and passes the key straight to `tokenProvider`. Use a sandbox API key holding `payment:charge` and `payment:basic:read`, for local testing only. Settings in the app's toolbar edits or clears them and switches between sandbox and production.
+`TTPExample` charges a product variant with Tap to Pay. It has no server: on first launch it asks for an API key, an account ID (`biz_…`) and a product variant ID, keeps them in the Keychain, and passes the key straight to `tokenProvider`. Use a sandbox API key holding `payment:charge` and `payment:basic:read`, for local testing only. Settings in the app's toolbar edits or clears them and switches between sandbox and production. It shows Apple's guide right after the merchant first accepts the terms, and again from its How to tap button.
