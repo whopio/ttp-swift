@@ -7,8 +7,6 @@ struct ChargeScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var tapToPay: TapToPay
     @State private var location = CLLocationManager()
-    @State private var payment: TapToPayPayment?
-    @State private var email = ""
     @State private var message: String?
     @State private var isEditingSettings = false
 
@@ -25,26 +23,14 @@ struct ChargeScreen: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(status)
+                    Text(message ?? "Ready")
                     Button("Charge \(settings.variantID)") { Task { await charge() } }
-                        .disabled(!tapToPay.isSupported || tapToPay.isBusy)
-                    Button("Cancel", role: .cancel) { tapToPay.cancel() }
-                        .disabled(!tapToPay.isBusy)
+                        .disabled(!tapToPay.isSupported)
                     Button("Check readiness") { Task { await checkReadiness() } }
                     Button("How to tap") { Task { await showEducation() } }
                 } footer: {
                     if !tapToPay.isSupported {
                         Text("This device can't take Tap to Pay.")
-                    }
-                }
-                if let payment, payment.canAttachBuyer {
-                    Section("Receipt") {
-                        TextField(text: $email) { Text("Buyer email") }
-                            .textContentType(.emailAddress)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                        Button("Send receipt") { Task { await sendReceipt(for: payment) } }
-                            .disabled(email.isEmpty)
                     }
                 }
             }
@@ -67,13 +53,11 @@ struct ChargeScreen: View {
         }
     }
 
-    private var status: String {
-        switch tapToPay.phase {
-        case .idle: message ?? "Ready"
-        case .connecting: "Connecting…"
-        case let .updatingReader(progress): "Updating reader \(progress.formatted(.percent.precision(.fractionLength(0))))"
-        case .waitingForCard: "Hold a card near the iPhone"
-        case .processing: "Processing…"
+    private func charge() async {
+        message = switch await tapToPay.checkout(.variant(id: settings.variantID)) {
+        case let .paid(payment): "Paid \(payment.id)"
+        case .cancelled: nil
+        case let .failed(error): error.message
         }
     }
 
@@ -94,26 +78,6 @@ struct ChargeScreen: View {
     private func showEducation() async {
         do throws(TapToPayError) {
             try await TapToPay.presentContent()
-        } catch {
-            message = error.message
-        }
-    }
-
-    private func charge() async {
-        do throws(TapToPayError) {
-            let payment = try await tapToPay.charge(variantID: settings.variantID)
-            self.payment = payment
-            message = "Paid \(payment.id)" + (payment.total.map { ", \($0.amount) \($0.currency.uppercased())" } ?? "")
-        } catch {
-            message = error.message
-        }
-    }
-
-    private func sendReceipt(for payment: TapToPayPayment) async {
-        do throws(TapToPayError) {
-            try await tapToPay.attachBuyer(email: email, to: payment)
-            self.payment = nil
-            message = "Receipt sent to \(email)"
         } catch {
             message = error.message
         }

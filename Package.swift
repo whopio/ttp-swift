@@ -13,7 +13,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/whopio/ttp-core-swift.git", .upToNextMajor(from: "1.2.0")),
+        .package(url: "https://github.com/whopio/ttp-core-swift.git", .upToNextMajor(from: "1.3.1")),
         .package(url: "https://github.com/stripe/stripe-terminal-ios-spm.git", exact: "6.0.0"),
     ],
     targets: [
@@ -28,8 +28,8 @@ let package = Package(
         ),
         .binaryTarget(
             name: "WhopTTPFramework",
-            url: "https://github.com/whopio/ttp-swift/releases/download/1.2.0/WhopTTP.xcframework.zip",
-            checksum: "913350587b6f30929691533c04a8bbc5af4d4478c27bdb2b33516f38ead51723"
+            url: "https://github.com/whopio/ttp-swift/releases/download/1.3.1/WhopTTP.xcframework.zip",
+            checksum: "305092b3bddc82203ce3b2f22659898aa4acc7e35066636d54d3e851176c7da9"
         ),
     ],
     swiftLanguageModes: [.v5]
